@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  password      String
+  role          String         // PATIENT or DOCTOR
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  doctorProfile DoctorProfile?
+
+  patientConsultations Consultation[] @relation("PatientConsultations")
+  doctorConsultations  Consultation[] @relation("DoctorConsultations")
+
+  messages Message[]
+}
+
+model DoctorProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  specialization     String
+  yearsOfExperience Int
+  user               User     @relation(fields: [userId], references: [id])
+}
+
+model Consultation {
+  id        String             @id @default(uuid())
+  patientId String
+  doctorId  String
+  status    String             @default("PENDING") // PENDING, ACTIVE, COMPLETED
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  patient User @relation("PatientConsultations", fields: [patientId], references: [id])
+  doctor  User @relation("DoctorConsultations", fields: [doctorId], references: [id])
+
+  messages Message[]
+}
+
+model Message {
+  id             String   @id @default(uuid())
+  consultationId String
+  senderId       String
+  message        String
+  timestamp      DateTime @default(now())
+
+  consultation Consultation @relation(fields: [consultationId], references: [id])
+  sender       User         @relation(fields: [senderId], references: [id])
+}
